@@ -354,7 +354,7 @@ author_profile: true
 **Assignment:** Continue Mini-project 3
 
 ### **Thanksgiving Recess** (Nov 26-27) - **NO CLASS**
-**Assignment:** Continue Mini-project 3 and prepare group project presentations
+**Assignment:** Continue Mini-project 3 and prepare group project posters
 
 ### **Week 13** (Dec 4) - Visualizing Network Data
 **Learning Objectives:** Master network and tree visualization techniques; understand layout algorithms; design effective hierarchical visualizations
@@ -388,13 +388,13 @@ author_profile: true
 - Treemap implementation
 - Network layout algorithm exploration
 
-**Assignment:** Complete Mini-project 3 (due Dec 4), submit group project Milestone 5 (due Dec 7), and prepare final project presentations
+**Assignment:** Complete Mini-project 3 (due Dec 4), submit group project Milestone 5 (due Dec 7), and prepare final project posters
 
-### **Week 14** (Dec 11) - Final Project Presentations and Course Wrap-up
+### **Week 14** (Dec 11) - Final Project Poster Session and Course Wrap-up
 **Learning Objectives:** Present and critique visualization projects; reflect on learning; plan continued development
 
-**Presentations:**
-- Group project presentations (Milestone 5)
+**Poster session:**
+- Group project posters (Milestone 5)
 - Peer feedback and evaluation
 - Q&A and critique sessions
 

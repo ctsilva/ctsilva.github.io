@@ -211,7 +211,7 @@ These are the rules we will apply:
 ### **Week 13** (Dec 4) - Visualizing Network Data
 **Learning Objectives:** Understand network visualization techniques; apply tree and graph layouts
 
-### **Week 14** (Dec 11) - Final Project Presentations
+### **Week 14** (Dec 11) - Final Project Poster Session
 **Learning Objectives:** Present and critique visualization projects; reflect on learning
 
 ## Assignment Summary
@@ -234,7 +234,7 @@ These are the rules we will apply:
 ### **1 Group Project (25% total):**
 - Team-based project on topic of choice
 - Multiple milestones throughout semester
-- Final presentation and demonstration
+- Final poster session and demonstration
 
 ### **Quizzes & Participation (5% total):**
 - Weekly knowledge checks

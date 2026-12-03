@@ -179,9 +179,9 @@ author_profile: true
   - [Hierarchical Edge Bundling](https://observablehq.com/@d3/hierarchical-edge-bundling)
 - **Supplemental Material:** Force simulation parameters, Layout algorithms comparison, When to use matrices vs node-link diagrams
 
-### Week 14 (Dec 11) - Final Project Presentations
-- **Topics:** Group project presentations (Milestone 5)
-- **Presentation format:** 10 minutes per team: problem and motivation (2 min), key visualizations and findings (6 min), conclusions and recommendations (2 min), then Q&A
+### Week 14 (Dec 11) - Final Project Poster Session
+- **Topics:** Group project poster session (Milestone 5)
+- **Format:** One poster per team, presented in class: the problem and motivation, key visualizations and findings, conclusions and recommendations. This year posters replace the 10-minute presentations.
 - **Final Deliverables (due Dec 7):**
   - Final notebook
   - Code repository
@@ -207,7 +207,7 @@ author_profile: true
 - **Milestone 2:** Data Analysis & Sketches - *Due Nov 2*
 - **Milestone 3:** First Draft (D3 implementations) - *Due Nov 16*
 - **Milestone 4:** Second Draft (Complete article) - *Due Nov 30*
-- **Milestone 5:** Final Submission & Presentations - *Due Dec 7* (Presentations Dec 11)
+- **Milestone 5:** Final Submission & Poster Session - *Due Dec 7* (Poster session Dec 11)
 
 ## Quick Links
 
