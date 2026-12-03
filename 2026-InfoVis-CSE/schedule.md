@@ -370,7 +370,8 @@ author_profile: true
   - Sunburst and icicle plots
   - Decision tree visualization
 - Edge bundling for hierarchical data
-- Interactive network exploration
+- Interactive network exploration (live D3 force simulation)
+- Course wrap-up (last lecture)
 
 **Required Readings:**
 - [Hierarchical Edge Bundles: Visualization of Adjacency Relations in Hierarchical Data](http://www.aviz.fr/wiki/uploads/Teaching2014/bundles_infovis.pdf). Danny Holten. IEEE InfoVis 2006.
@@ -387,7 +388,7 @@ author_profile: true
 - Treemap implementation
 - Network layout algorithm exploration
 
-**Assignment:** Complete Mini-project 3 (due date announced in lab) and prepare final project presentations
+**Assignment:** Complete Mini-project 3 (due Dec 4), submit group project Milestone 5 (due Dec 7), and prepare final project presentations
 
 ### **Week 14** (Dec 11) - Final Project Presentations and Course Wrap-up
 **Learning Objectives:** Present and critique visualization projects; reflect on learning; plan continued development

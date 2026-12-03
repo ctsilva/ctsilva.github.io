@@ -6,6 +6,8 @@ date: "December 4, 2026"
 format:
   revealjs:
     theme: [default, custom.scss]
+    include-in-header: d3-network-header.html
+    css: d3-charts.css
     slide-number: c/t
     show-slide-number: all
     hash-type: number
@@ -20,7 +22,7 @@ format:
 
 # Introduction
 
-Based on materials by Enrico Bertini
+Based on materials by Enrico Bertini  
 NYU Tandon School of Engineering
 
 ::: notes
@@ -44,8 +46,6 @@ NYU Tandon School of Engineering
 **Wrap-up (10 min)**
 - Summary & programming assignments
 :::
-
----
 
 # Part 1: Networks
 
@@ -116,9 +116,9 @@ Objects, relationships, and visualization approaches
 :::
 
 ::: {.column width="40%"}
-![Force-Directed](figs/week13/force-directed-example.jpeg)
+![Node-link (force-directed)](figs/week13/matrix-example.jpeg){height="340"}
 
-![Matrix](figs/week13/matrix-example.jpeg)
+![Adjacency matrix](figs/week13/force-directed-example.jpeg){height="340"}
 :::
 :::
 
@@ -127,8 +127,6 @@ Objects, relationships, and visualization approaches
 - Node-link: Intuitive, shows structure, but clutters
 - Matrix: Scalable, precise, but unfamiliar
 :::
-
----
 
 # Force-Directed Layouts
 
@@ -178,9 +176,9 @@ Physics simulation for automatic positioning
 :::
 
 ::: {.column width="50%"}
-![Step 1: Random](figs/week13/force-step1-random.png){height=200px}
+![Step 1: Random](figs/week13/force-step1-random.png){height="350"}
 
-![Step 4: Converged](figs/week13/force-step4-iterate.png){height=200px}
+![Step 4: Converged](figs/week13/force-step4-iterate.png){height="350"}
 :::
 :::
 
@@ -189,6 +187,168 @@ Physics simulation for automatic positioning
 - End: Structure (organized, balanced)
 - Convergence criteria: low energy, max iterations, or negligible changes
 - Modern optimizations use Barnes-Hut for O(n log n)
+:::
+
+---
+
+## Live: Watch a Force-Directed Layout Converge
+
+```{=html}
+<div id="force-demo" data-prevent-swipe>
+<div class="fd-wrap">
+  <div class="fd-controls">
+    <label>Node repulsion <output id="fd-charge-out"></output>
+      <input type="range" id="fd-charge" min="0" max="600" step="10" value="250"></label>
+    <label>Edge attraction <output id="fd-link-out"></output>
+      <input type="range" id="fd-link" min="0" max="2" step="0.1" value="1"></label>
+    <label>Edge rest length <output id="fd-dist-out"></output>
+      <input type="range" id="fd-dist" min="10" max="150" step="5" value="50"></label>
+    <label>Pull to center <output id="fd-grav-out"></output>
+      <input type="range" id="fd-grav" min="0" max="0.3" step="0.01" value="0.05"></label>
+    <button id="fd-random" type="button">Randomize positions</button>
+    <label class="fd-check"><input type="checkbox" id="fd-slow"> Slow motion</label>
+    <label class="fd-check"><input type="checkbox" id="fd-color" checked> Color by community</label>
+    <div class="fd-read">Iteration <b id="fd-ticks">0</b><br>Energy α = <b id="fd-alpha">1.000</b></div>
+    <div class="fd-hint">Drag a node. Hover to see its neighbors.</div>
+  </div>
+  <div class="fd-svg"></div>
+</div>
+</div>
+<style>
+.reveal #force-demo .fd-wrap { display: grid; grid-template-columns: 400px 1fr; gap: 24px; width: 100%; align-items: center; }
+.reveal #force-demo .fd-controls { display: flex; flex-direction: column; gap: 18px; font-size: 26px; text-align: left; }
+.reveal #force-demo .fd-controls label { display: block; font-weight: 600; }
+.reveal #force-demo .fd-controls output { float: right; font-weight: 400; color: #555; }
+.reveal #force-demo .fd-controls input[type=range] { display: block; width: 100%; height: 28px; margin-top: 4px; }
+.reveal #force-demo .fd-controls .fd-check { font-weight: 400; }
+.reveal #force-demo .fd-controls .fd-check input { width: 24px; height: 24px; vertical-align: middle; }
+.reveal #force-demo .fd-controls button { font-size: 26px; padding: 10px 14px; border: 1px solid #57068c; border-radius: 6px; background: #57068c; color: #fff; cursor: pointer; }
+.reveal #force-demo .fd-read { font-size: 24px; padding: 10px 12px; background: #fff; border: 1px solid #ddd; border-radius: 6px; font-variant-numeric: tabular-nums; }
+.reveal #force-demo .fd-hint { font-size: 22px; color: #666; }
+.reveal #force-demo svg { background: #fff; border: 1px solid #e3e3e3; border-radius: 6px; cursor: default; }
+.reveal #force-demo svg .fd-node { cursor: grab; }
+</style>
+<script>
+{
+  // Les Miserables character co-occurrence network (data/miserables.js)
+  const W = 1300, H = 780;
+  const nodes = MISERABLES.nodes.map((d, i) => ({...d, index: i, degree: 0}));
+  const links = MISERABLES.links.map(d => ({...d}));
+  links.forEach(l => { nodes[l.source].degree++; nodes[l.target].degree++; });
+  const neighbors = new Set(links.map(l => l.source + "-" + l.target));
+  const linked = (a, b) => a === b || neighbors.has(a.index + "-" + b.index) || neighbors.has(b.index + "-" + a.index);
+
+  const radius = d => 5 + 2.2 * Math.sqrt(d.degree);
+  const color = d3.scaleOrdinal(d3.schemeTableau10.concat(["#777"]));
+  const LABEL_DEGREE = 13;   // always label the hubs
+
+  const root = d3.select("#force-demo");
+  const svg = root.select(".fd-svg").append("svg").attr("viewBox", [0, 0, W, H]);
+  const link = svg.append("g").attr("stroke", "#999").attr("stroke-opacity", 0.55)
+    .selectAll("line").data(links).join("line")
+      .attr("stroke-width", d => Math.sqrt(d.value));
+  const node = svg.append("g").attr("stroke", "#fff").attr("stroke-width", 1.5)
+    .selectAll("circle").data(nodes).join("circle")
+      .attr("class", "fd-node").attr("r", radius);
+  const label = svg.append("g").attr("pointer-events", "none")
+    .selectAll("text").data(nodes).join("text")
+      .text(d => d.name).attr("font-size", 20).attr("font-weight", 600)
+      .attr("paint-order", "stroke").attr("stroke", "#fff").attr("stroke-width", 4)
+      .attr("dx", d => radius(d) + 4).attr("dy", "0.35em")
+      .attr("opacity", d => d.degree >= LABEL_DEGREE ? 1 : 0);
+
+  const linkForce = d3.forceLink(links);
+  const chargeForce = d3.forceManyBody();
+  const fx = d3.forceX(W / 2), fy = d3.forceY(H / 2);
+  const sim = d3.forceSimulation(nodes)
+    .force("link", linkForce).force("charge", chargeForce)
+    .force("x", fx).force("y", fy)
+    .stop();                       // we drive the ticks ourselves (slow motion, counter)
+
+  let ticks = 0, visible = false, started = false, frame = 0, dragging = false;
+  const el = id => root.select("#" + id);
+
+  function applyParams() {
+    const c = +el("fd-charge").property("value"), k = +el("fd-link").property("value"),
+          dist = +el("fd-dist").property("value"), g = +el("fd-grav").property("value");
+    chargeForce.strength(-c);
+    // d3's default spring strength is 1 / min(degree); the slider scales it
+    linkForce.distance(dist).strength(l => k / Math.min(l.source.degree, l.target.degree));
+    fx.strength(g); fy.strength(g);
+    el("fd-charge-out").text(c); el("fd-link-out").text(k.toFixed(1) + "×");
+    el("fd-dist-out").text(dist + " px"); el("fd-grav-out").text(g.toFixed(2));
+  }
+  function recolor() {
+    const on = el("fd-color").property("checked");
+    node.attr("fill", d => on ? color(d.group) : "#6a9fd8");
+  }
+  function draw() {
+    nodes.forEach(d => {            // keep everything on screen
+      const r = radius(d);
+      d.x = Math.max(r, Math.min(W - r, d.x)); d.y = Math.max(r, Math.min(H - r, d.y));
+    });
+    link.attr("x1", d => d.source.x).attr("y1", d => d.source.y)
+        .attr("x2", d => d.target.x).attr("y2", d => d.target.y);
+    node.attr("cx", d => d.x).attr("cy", d => d.y);
+    label.attr("x", d => d.x).attr("y", d => d.y);
+    el("fd-ticks").text(ticks); el("fd-alpha").text(sim.alpha().toFixed(3));
+  }
+  function randomize() {
+    nodes.forEach(d => { d.x = Math.random() * W; d.y = Math.random() * H; d.vx = d.vy = 0; d.fx = d.fy = null; });
+    ticks = 0; sim.alpha(1); draw();
+  }
+  function reheat() { sim.alpha(Math.max(sim.alpha(), 0.5)); }
+
+  d3.timer(() => {
+    if (!visible) return;
+    if (sim.alpha() < sim.alphaMin() && !dragging) return;      // converged
+    frame++;
+    if (el("fd-slow").property("checked") && frame % 8) return;  // ~7 iterations/s
+    sim.tick(); ticks++; draw();
+  });
+
+  root.selectAll("input[type=range]").on("input", () => { applyParams(); reheat(); });
+  el("fd-color").on("change", recolor);
+  el("fd-random").on("click", randomize);
+
+  node.call(d3.drag()
+    .on("start", (e, d) => { dragging = true; sim.alphaTarget(0.3); d.fx = d.x; d.fy = d.y; })
+    .on("drag", (e, d) => { d.fx = e.x; d.fy = e.y; })
+    .on("end", (e, d) => { dragging = false; sim.alphaTarget(0); d.fx = d.fy = null; }));
+  node.on("mouseenter", (e, d) => {
+      node.attr("opacity", o => linked(d, o) ? 1 : 0.15);
+      link.attr("stroke-opacity", l => l.source === d || l.target === d ? 0.9 : 0.08);
+      label.attr("opacity", o => linked(d, o) ? 1 : 0);
+    })
+    .on("mouseleave", () => {
+      node.attr("opacity", 1); link.attr("stroke-opacity", 0.55);
+      label.attr("opacity", o => o.degree >= LABEL_DEGREE ? 1 : 0);
+    });
+
+  applyParams(); recolor(); randomize();
+  // Run only while the slide is on screen; the first visit starts from random positions
+  new IntersectionObserver(entries => {
+    visible = entries[0].isIntersecting;
+    if (visible && !started) { started = true; randomize(); }
+  }).observe(root.node());
+}
+</script>
+```
+
+:::footer
+Data: character co-occurrence in *Les Misérables* (Knuth, 1993, *The Stanford GraphBase*). Layout: [d3-force](https://d3js.org/d3-force).
+:::
+
+::: notes
+- SKIPPABLE live demo, added Dec 2026. Runs offline (d3 and the data are local files). 77 characters, 254 edges; an edge means two characters appear in the same chapter, thicker = more often.
+- It starts from random positions when you arrive. Tick "Slow motion", press "Randomize positions", and let them watch the four steps of the previous slide happen: the iteration counter climbs and the energy α cools from 1 toward 0. d3 stops at α < 0.001, about 300 iterations.
+- **Repulsion to 0**: only springs are left, so every cluster collapses into a knot. This is why you need both forces.
+- **Edge attraction to 0**: only repulsion (plus the weak pull to center), so structure disappears and nodes spread out evenly. Position now carries no information.
+- **Pull to center to 0**: the disconnected pieces and loosely attached nodes drift to the walls. Nothing in the graph holds them.
+- Drag Valjean away and release: the layout is an equilibrium, not a fixed picture.
+- Press "Randomize positions" two or three times: same clusters each time, but rotated, mirrored, and arranged differently. Ask: which features of the picture can you trust? (Who is near whom: yes. Left vs right, exact distances: no.)
+- Untick "Color by community" and ask whether they would still have seen the groups from position alone.
+- Sliders: use the mouse. Arrow keys while a slider has focus also change the slide.
 :::
 
 ---
@@ -223,8 +383,6 @@ Physics simulation for automatic positioning
 - Warning: Don't over-encode (too complex = unreadable)
 - Example shows 4 encodings - approaching the limit
 :::
-
----
 
 # Fixed Layouts
 
@@ -268,7 +426,7 @@ Meaningful node positions instead of algorithmic
 :::
 
 ::: {.column width="50%"}
-![Hierarchical Edge Bundling](figs/week13/hierarchical-edge-bundling.jpeg)
+![Circular layout with bundled edges (muesli ingredient network)](figs/week13/hierarchical-edge-bundling.jpeg){height="720"}
 :::
 :::
 
@@ -284,10 +442,36 @@ Holten, D. (2006). [*Hierarchical edge bundles*](https://doi.org/10.1109/TVCG.20
 
 ---
 
-## Spatial Networks & Bundling
+## Hierarchical Edge Bundles: Before & After
 
 ::: {.columns}
 ::: {.column width="50%"}
+![Straight edges](figs/week13/edge-bundling-before.jpeg){height="720"}
+:::
+
+::: {.column width="50%"}
+![Bundled along the hierarchy](figs/week13/edge-bundling-after.jpeg){height="720"}
+:::
+:::
+
+:::footer
+Holten, D. (2006). [*Hierarchical edge bundles*](https://doi.org/10.1109/TVCG.2006.147). IEEE TVCG.
+:::
+
+::: notes
+- SKIPPABLE. Added Dec 2026: the figure from Holten's paper itself.
+- Same software system, same call edges, same circular node order. Only the edge routing changes.
+- Nodes are arranged by the package hierarchy (the outer rings). Bundling routes each edge along the path through that hierarchy.
+- Left: a blob. Right: you can see which layers call which.
+- Cost: you can no longer follow one individual edge end to end.
+:::
+
+---
+
+## Spatial Networks & Bundling
+
+::: {.columns}
+::: {.column width="30%"}
 **Geographic Networks**: Nodes at real locations (airports, cities, servers)
 
 **Problem**: Edge clutter!
@@ -297,10 +481,12 @@ Holten, D. (2006). [*Hierarchical edge bundles*](https://doi.org/10.1109/TVCG.20
 **Tools**: qGIS, Gephi, D3.js
 :::
 
-::: {.column width="50%"}
-![Before: Cluttered](figs/week13/europe-flights-clutter.jpeg)
+::: {.column width="35%"}
+![Before: every flight a straight line](figs/week13/europe-flights-clutter.jpeg){width="100%"}
+:::
 
-![After: Bundled](figs/week13/europe-flights-bundled-after.jpeg)
+::: {.column width="35%"}
+![After: bundled, hubs labeled](figs/week13/europe-flights-bundled-before.jpeg){width="100%"}
 :::
 :::
 
@@ -314,8 +500,6 @@ Holten, D. (2006). [*Hierarchical edge bundles*](https://doi.org/10.1109/TVCG.20
 - After: Major travel corridors, hub cities visible
 - Use when aggregate patterns > individual connections
 :::
-
----
 
 # Adjacency Matrices
 
@@ -339,9 +523,9 @@ Table representation of networks
 :::
 
 ::: {.column width="50%"}
-![Network → Matrix](figs/week13/network-to-matrix.jpeg)
+![Network → Matrix](figs/week13/network-to-matrix.jpeg){height="300"}
 
-![Les Misérables](figs/week13/les-miserables-matrix.jpeg){height=300px}
+![Les Misérables](figs/week13/les-miserables-matrix.jpeg){height="400"}
 :::
 :::
 
@@ -365,10 +549,11 @@ Table representation of networks
 :::
 
 ::: {.column width="50%"}
-![Hairball](figs/week13/hairball-problem.jpeg){height=250px}
+![Hairball](figs/week13/hairball-problem.jpeg){height="340"}
 
-![Random vs Clustered ordering](figs/week13/matrix-ordering-random.jpeg){height=150px}
-![](figs/week13/matrix-ordering-clustered.jpeg){height=150px}
+![](figs/week13/matrix-ordering-random.jpeg){height="310"} ![](figs/week13/matrix-ordering-clustered.jpeg){height="310"}
+
+Same matrix: random order (left) vs. clustered order (right)
 :::
 :::
 
@@ -396,9 +581,9 @@ Table representation of networks
 :::
 
 ::: {.column width="50%"}
-![Directed Matrix](figs/week13/directed-matrix.png)
+![Directed Matrix](figs/week13/directed-matrix.png){height="350"}
 
-![Parallel Axes](figs/week13/parallel-axes.png)
+![Parallel Axes](figs/week13/parallel-axes.png){height="350"}
 :::
 :::
 
@@ -424,8 +609,9 @@ Table representation of networks
 :::
 
 ::: {.column width="40%"}
-![Filtering](figs/week13/filtering-before.jpeg){height=200px}
-![](figs/week13/filtering-after.jpeg){height=200px}
+![](figs/week13/filtering-before.jpeg){height="350"}
+
+![Vizster: the same network, plain (top) and with communities grouped (bottom)](figs/week13/filtering-after.jpeg){height="350"}
 :::
 :::
 
@@ -442,15 +628,36 @@ Dunne, C., & Shneiderman, B. (2013). [*Motif simplification*](https://doi.org/10
 
 ---
 
+## Motif Simplification
+
+![](figs/week13/motif-simplification.jpeg){.nostretch fig-align="center" height="700"}
+
+Fans (one hub, many leaves) and connectors become single glyphs; the backbone stays
+
+:::footer
+Dunne, C., & Shneiderman, B. (2013). [*Motif simplification*](https://doi.org/10.1145/2470654.2466444). CHI.
+:::
+
+::: notes
+- SKIPPABLE. Added Dec 2026: the picture for technique 5 on the previous slide.
+- Left: the original network, dominated by three big fans of leaf nodes.
+- Right: each fan is replaced by one wedge-shaped glyph. Far fewer marks, same overall structure.
+- Ask: what did we lose? (The identity of the individual leaves.)
+:::
+
+---
+
 ## Quiz: Fixed vs Force-Directed
 
 **Question**: The main advantage of a fixed layout over force-directed is:
 
-A. Less cluttered visualizations
-B. Node positions encode meaningful data
-C. Faster computation
+- **A.** Less cluttered visualizations
+- **B.** Node positions encode meaningful data
+- **C.** Faster computation
 
+::: {.fragment}
 **Answer**: B - Position can carry information (geography, time, category)
+:::
 
 ::: notes
 - A is wrong: Fixed can be MORE cluttered (many crossings)
@@ -458,8 +665,6 @@ C. Faster computation
 - B is correct: The key benefit is semantic positioning
 - Choose fixed when attributes > structure
 :::
-
----
 
 # Part 2: Trees (Hierarchies)
 
@@ -508,7 +713,7 @@ Specialized networks with no cycles
 - Familiar, intuitive
 - **Limitation**: Doesn't scale (exponential width growth)
 
-![](figs/week13/node-link-tree.jpeg)
+![](figs/week13/node-link-tree.jpeg){height="400"}
 :::
 
 ::: {.column width="50%"}
@@ -519,7 +724,7 @@ Specialized networks with no cycles
 - Space-efficient, can show size
 - **Limitation**: Structure harder to see
 
-![](figs/week13/treemap-containment.jpeg)
+![](figs/week13/treemap-containment.jpeg){width="100%"}
 :::
 :::
 
@@ -536,21 +741,24 @@ Specialized networks with no cycles
 ::: {.columns}
 ::: {.column width="33%"}
 **Top-Down**
-![](figs/week13/filesystem-tree.jpeg)
+
+![](figs/week13/filesystem-tree.jpeg){width="100%"}
 
 File systems, org charts
 :::
 
 ::: {.column width="33%"}
 **Radial**
-![](figs/week13/radial-tree-layout.jpeg)
+
+![](figs/week13/radial-tree-layout.jpeg){height="520"}
 
 More space-efficient
 :::
 
 ::: {.column width="33%"}
 **Indented List**
-![](figs/week13/hierarchical-list.jpeg)
+
+![](figs/week13/hierarchical-list.jpeg){height="520"}
 
 Most compact
 :::
@@ -574,12 +782,14 @@ Most compact
 **Dendrogram**: Tree showing hierarchical clustering results
 
 **Algorithm** (Agglomerative):
+
 1. Start: Each point = own cluster
 2. Find two closest clusters
 3. Merge them (height = distance)
 4. Repeat until one cluster
 
 **Properties**:
+
 - Binary tree structure
 - Branch height = dissimilarity at merge
 - Cutting at height defines # of clusters
@@ -588,9 +798,9 @@ Most compact
 :::
 
 ::: {.column width="50%"}
-![](figs/week13/dendrogram-example.jpeg)
+![](figs/week13/dendrogram-example.jpeg){height="400"}
 
-![With Heatmap](figs/week13/dendrogram-heatmap.jpeg)
+![With Heatmap](figs/week13/dendrogram-heatmap.jpeg){height="360"}
 :::
 :::
 
@@ -622,9 +832,9 @@ Most compact
 :::
 
 ::: {.column width="50%"}
-![NYT Election Tree](figs/week13/nyt-decision-tree.jpeg)
+![NYT: 512 Paths to the White House (2012)](figs/week13/nyt-decision-tree.jpeg){height="420"}
 
-![ML Decision Tree](figs/week13/ml-decision-tree.jpeg)
+![Learned tree: Titanic survival](figs/week13/ml-decision-tree.jpeg){width="100%"}
 :::
 :::
 
@@ -634,8 +844,6 @@ Most compact
 - Unlike neural nets, you can SEE the model! (Explainable AI)
 - Used in medicine, finance, criminal justice (require transparency)
 :::
-
----
 
 # Treemaps
 
@@ -659,9 +867,9 @@ Space-filling approach for large hierarchies
 :::
 
 ::: {.column width="50%"}
-![](figs/week13/shneiderman-photo.jpeg){height=250px}
+![](figs/week13/shneiderman-photo.jpeg){height="230"}
 
-![](figs/week13/treemap-filesystem.jpeg)
+![Early treemap of a hard disk](figs/week13/treemap-early-example.jpeg){height="500"}
 :::
 :::
 
@@ -690,9 +898,9 @@ Shneiderman, B. (1992). [*Tree visualization with tree-maps*](https://doi.org/10
 :::
 
 ::: {.column width="50%"}
-![Squarified (better readability)](figs/week13/squarified-treemap.jpeg)
+![Same file system: slice-and-dice (left), squarified (right)](figs/week13/squarified-treemap.jpeg){width="100%"}
 
-![Comparison](figs/week13/squarified-vs-slicedice.jpeg)
+![Outlines only: thin strips (left) vs. near-square cells (right)](figs/week13/squarified-vs-slicedice.jpeg){width="100%"}
 :::
 :::
 
@@ -713,21 +921,24 @@ Bruls, M. et al. (2000). [*Squarified treemaps*](https://doi.org/10.1007/978-3-7
 ::: {.columns}
 ::: {.column width="33%"}
 **File Systems**
-![](figs/week13/treemap-filesystem.jpeg)
+
+![](figs/week13/treemap-practice-2.jpeg){width="100%"}
 
 Disk usage tools
 :::
 
 ::: {.column width="33%"}
 **Finance**
-![](figs/week13/treemap-financial.jpeg)
+
+![](figs/week13/treemap-containment.jpeg){width="100%"}
 
 Stock market heat maps
 :::
 
 ::: {.column width="33%"}
 **Code Analysis**
-![](figs/week13/linux-kernel-treemap.jpeg)
+
+![](figs/week13/linux-kernel-treemap.jpeg){width="100%"}
 
 Linux kernel by file type
 :::
@@ -762,7 +973,7 @@ Linux kernel by file type
 :::
 
 ::: {.column width="50%"}
-![](figs/week13/treemap-summary.jpeg)
+![](figs/week13/treemap-summary.jpeg){height="760"}
 :::
 :::
 
@@ -788,16 +999,20 @@ Linux kernel by file type
 - **Sunburst**: Radial (concentric rings)
 - **Icicle**: Linear (horizontal bands)
 
-**Space efficiency**: Treemap > Icicle > Sunburst
-**Hierarchy perception**: Icicle ≈ Sunburst > Treemap
-**Familiarity**: Treemap > Icicle > Sunburst
+- **Space efficiency**: Treemap > Icicle > Sunburst
+- **Hierarchy perception**: Icicle ≈ Sunburst > Treemap
+- **Familiarity**: Treemap > Icicle > Sunburst
 :::
 
 ::: {.column width="50%"}
-![Sunburst](figs/week13/sunburst-detailed.jpeg)
+![Sunburst](figs/week13/sunburst-example.jpeg){height="380"}
 
-![Icicle](figs/week13/sunburst-icicle-1.jpeg)
+![Icicle (same hierarchy)](figs/week13/sunburst-detailed.jpeg){height="340"}
 :::
+:::
+
+:::footer
+Stasko, J. et al. (2000). [*An evaluation of space-filling information visualizations for depicting hierarchical structures*](https://doi.org/10.1006/ijhc.2000.0420). IJHCS.
 :::
 
 ::: notes
@@ -806,8 +1021,6 @@ Linux kernel by file type
 - Fixed height/width per level (less efficient than treemaps)
 - Growing in popularity with interactive zoomable versions
 :::
-
----
 
 # Summary & Recommendations
 
@@ -903,6 +1116,85 @@ Linux kernel by file type
 - Holten & Shneiderman papers are foundational (must-reads)
 - Observable has live, editable examples (great for learning)
 - Encourage exploration of tools (Gephi for analysis, D3 for custom viz)
+:::
+
+# Wrapping Up the Course
+
+Last lecture; next Friday is yours
+
+## What We Covered This Semester
+
+::: {.columns}
+::: {.column width="33%"}
+**Foundations** (Weeks 1-5)
+
+- What visualization is, how to evaluate it
+- Questions and data transformation
+- Fundamental graphs, marks and channels
+- Perception
+- Color
+:::
+
+::: {.column width="33%"}
+**Design** (Weeks 6-7)
+
+- Deceptive visualization and design ethics
+- Interaction: the 12 interactive dynamics
+- Group projects
+:::
+
+::: {.column width="33%"}
+**Data types** (Weeks 8-13)
+
+- Maps
+- Urban data: flows, time, 3D
+- Clustering and dimensionality reduction
+- Time-oriented data
+- Networks and trees
+:::
+:::
+
+**Tools**: Vega-Lite and Observable first, then D3
+
+::: notes
+- Added Dec 2026 for the last lecture.
+- One idea ran through all of it: pick the encoding from the data and the task, then check it against what people can actually perceive.
+- Today's "no single best method" is the same message as Week 3's choice of chart type.
+:::
+
+---
+
+## What Is Left
+
+| Deliverable | Due | Notes |
+|---|---|---|
+| **Mini-Project 3** (networks) | Fri Dec 4 | Today |
+| **Group project Milestone 5**: final submission | Mon Dec 7 | Final notebook, code repository, team contribution statement |
+| **Final presentations** | Fri Dec 11 | In class, 10 minutes per team |
+
+**Course evaluations**: please fill them out
+
+::: notes
+- Dates as announced: Mini-Project 3 due date from the Week 12 lab, Milestone 5 and presentations from the Week 6 group-project deck.
+- Office hours today right after class, 1:30-2:30, 370 Jay Room 1153. Good time for project questions.
+:::
+
+---
+
+## Final Presentations: Friday Dec 11
+
+**10 minutes per team**
+
+- Problem and motivation (2 min)
+- Key visualizations and findings (6 min)
+- Conclusions and recommendations (2 min)
+- Q&A with the class
+
+**Show the visualizations live** and tell us what you learned from the data
+
+::: notes
+- Same breakdown as the Milestone 5 slide from Week 6.
+- Advice: rehearse once with a timer; six minutes of visualizations is two or three charts, not ten.
 :::
 
 ---

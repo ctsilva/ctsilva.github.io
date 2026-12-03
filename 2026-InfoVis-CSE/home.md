@@ -166,24 +166,26 @@ author_profile: true
 
 ### Week 13 (Dec 4) - Visualizing Network Data
 - **Slides:** [Visualizing Network Data](/2026-InfoVis-CSE/slides/week13-network-data.html)
-- **Topics:** Network fundamentals (nodes, edges, degree, paths), Force-directed layouts, Fixed layouts and edge bundling, Matrix representations, Clutter reduction techniques, Tree visualization (node-link diagrams, dendrograms, treemaps, sunburst/icicle plots)
-- **Lab:** Building network visualizations with D3 force simulation
-- **Assignment:** Exercise 13 - Network and tree visualization (due Dec 10)
+- **Topics:** Network fundamentals (nodes, edges, attributes), Force-directed layouts with a live D3 simulation of the *Les Misérables* network, Fixed layouts and hierarchical edge bundling, Matrix representations and ordering, Clutter reduction and motif simplification, Tree visualization (node-link diagrams, dendrograms, decision trees, treemaps, sunburst/icicle plots), Course wrap-up (last lecture)
+- **Lab:** In-class network visualization exercises
+- **Assignment:** Mini-Project 3 (networks) due Dec 4; Group project Milestone 5 (final submission) due Dec 7
 - **Required Readings:**
+  - Holten (2006) - [Hierarchical Edge Bundles](https://doi.org/10.1109/TVCG.2006.147) - IEEE TVCG
+  - Bruls, Huizing & van Wijk (2000) - [Squarified Treemaps](https://doi.org/10.1007/978-3-7091-6783-0_4)
+- **Recommended Resources:**
   - Munzner (2014) - Visualization Analysis & Design, Chapter 9 (Networks)
   - Bostock - [D3 Force-Directed Graph](https://observablehq.com/@d3/force-directed-graph)
-- **Recommended Resources:**
   - [Force-Directed Graph Gallery](https://observablehq.com/@d3/gallery#networks)
   - [Hierarchical Edge Bundling](https://observablehq.com/@d3/hierarchical-edge-bundling)
 - **Supplemental Material:** Force simulation parameters, Layout algorithms comparison, When to use matrices vs node-link diagrams
 
 ### Week 14 (Dec 11) - Final Project Presentations
 - **Topics:** Group project presentations (Milestone 5)
-- **Final Deliverables:**
-  - Project website with complete interactive visualizations
-  - Process documentation and design rationale
-  - 10-minute team presentation
-  - Individual reflection submissions
+- **Presentation format:** 10 minutes per team: problem and motivation (2 min), key visualizations and findings (6 min), conclusions and recommendations (2 min), then Q&A
+- **Final Deliverables (due Dec 7):**
+  - Final notebook
+  - Code repository
+  - Team contribution statement
 
 ## Assignments
 
@@ -198,7 +200,7 @@ author_profile: true
 ### Mini-Projects (35% of grade)
 - Mini-Project 1: Geographic data visualization - *Details TBA*
 - Mini-Project 2: Temporal data visualization - *Details TBA*
-- Mini-Project 3: Network data visualization - *Details TBA*
+- Mini-Project 3: Network data visualization - *Due Dec 4*
 
 ### Group Project (25% of grade)
 - **Milestone 1:** Project Proposal - *Due Oct 19*
