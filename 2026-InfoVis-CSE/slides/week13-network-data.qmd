@@ -353,6 +353,327 @@ Data: character co-occurrence in *Les Misérables* (Knuth, 1993, *The Stanford G
 
 ---
 
+## Scaling Up: Repulsion Is the Bottleneck
+
+::: {.columns}
+::: {.column width="50%"}
+**Cost of one iteration** (n nodes, m edges)
+
+- **Springs**: one per edge, so O(m). Cheap.
+- **Repulsion**: every node pushes every other node, so n(n−1)/2 pairs
+- 10,000 nodes ≈ 50 million pairs, repeated for hundreds of iterations
+
+**The Barnes-Hut idea** (1986, from galaxy simulations)
+
+- A far-away group of nodes pushes almost like **one heavy node** at its center of mass
+- Use that shortcut when the group is small compared to its distance: **s / d < θ**
+:::
+
+::: {.column width="50%"}
+```{=html}
+<svg viewBox="0 0 900 640" style="width:100%; height:auto; font-family: inherit;">
+  <text x="20" y="40" font-size="32" font-weight="600" fill="#333">Exact: 8 force computations</text>
+  <g stroke="#e6550d" stroke-width="2" opacity="0.75">
+    <line x1="110" y1="180" x2="620" y2="130"/><line x1="110" y1="180" x2="660" y2="115"/>
+    <line x1="110" y1="180" x2="720" y2="140"/><line x1="110" y1="180" x2="745" y2="190"/>
+    <line x1="110" y1="180" x2="700" y2="230"/><line x1="110" y1="180" x2="635" y2="225"/>
+    <line x1="110" y1="180" x2="610" y2="180"/><line x1="110" y1="180" x2="680" y2="175"/>
+  </g>
+  <g fill="#e6550d" stroke="#fff" stroke-width="2">
+    <circle cx="620" cy="130" r="11"/><circle cx="660" cy="115" r="11"/><circle cx="720" cy="140" r="11"/>
+    <circle cx="745" cy="190" r="11"/><circle cx="700" cy="230" r="11"/><circle cx="635" cy="225" r="11"/>
+    <circle cx="610" cy="180" r="11"/><circle cx="680" cy="175" r="11"/>
+  </g>
+  <circle cx="110" cy="180" r="15" fill="#111" stroke="#fff" stroke-width="2"/>
+  <text x="110" y="225" font-size="26" text-anchor="middle" fill="#333">node i</text>
+
+  <line x1="20" y1="300" x2="880" y2="300" stroke="#ddd" stroke-width="2"/>
+
+  <text x="20" y="350" font-size="32" font-weight="600" fill="#333">Barnes-Hut: 1 force computation</text>
+  <rect x="590" y="380" width="180" height="180" fill="#57068c" fill-opacity="0.12" stroke="#57068c" stroke-width="2.5" stroke-dasharray="9 6"/>
+  <g fill="#bbb" stroke="#fff" stroke-width="2">
+    <circle cx="620" cy="420" r="11"/><circle cx="660" cy="405" r="11"/><circle cx="720" cy="430" r="11"/>
+    <circle cx="745" cy="480" r="11"/><circle cx="700" cy="520" r="11"/><circle cx="635" cy="515" r="11"/>
+    <circle cx="610" cy="470" r="11"/><circle cx="680" cy="465" r="11"/>
+  </g>
+  <line x1="110" y1="470" x2="671" y2="463" stroke="#57068c" stroke-width="3.5"/>
+  <circle cx="671" cy="463" r="17" fill="#57068c" stroke="#fff" stroke-width="2.5"/>
+  <circle cx="110" cy="470" r="15" fill="#111" stroke="#fff" stroke-width="2"/>
+  <text x="110" y="515" font-size="26" text-anchor="middle" fill="#333">node i</text>
+  <text x="380" y="450" font-size="30" font-style="italic" text-anchor="middle" fill="#57068c">d</text>
+  <g stroke="#57068c" stroke-width="2.5" fill="none"><path d="M790 380 h12 v180 h-12"/></g>
+  <text x="815" y="480" font-size="30" font-style="italic" fill="#57068c">s</text>
+  <text x="680" y="598" font-size="24" text-anchor="middle" fill="#57068c">center of mass, weight 8</text>
+  <text x="20" y="630" font-size="26" fill="#333">Here s / d ≈ 0.32, so any θ above that takes the shortcut</text>
+</svg>
+```
+:::
+:::
+
+:::footer
+Barnes, J. & Hut, P. (1986). [*A hierarchical O(N log N) force-calculation algorithm*](https://doi.org/10.1038/324446a0). Nature, 324, 446–449.
+:::
+
+::: notes
+- SKIPPABLE, added Dec 2026 (4 Barnes-Hut slides). Picks up the "O(n²) per iteration" line from the algorithm slide and answers "so how does anyone lay out 100,000 nodes?"
+- Split the cost first: attraction only acts along edges, and real networks are sparse, so that part is already cheap. Repulsion is between ALL pairs, connected or not. That is where the time goes.
+- Barnes and Hut were astrophysicists simulating galaxies: gravity is also an all-pairs force. Same math with the sign flipped, which is why graph drawing could borrow it directly.
+- The intuition students already have: from far away a city looks like a point. The pull (or push) of 8 distant nodes is nearly the same as one node 8 times as heavy, sitting at their average position.
+- s = side of the box holding the group, d = distance from node i to the group's center of mass. θ (theta) is a threshold we choose. In the drawing s = 180 and d ≈ 561.
+- The error comes from ignoring how the nodes are spread inside the box; it shrinks quickly as s/d gets small.
+:::
+
+---
+
+## Barnes-Hut: A Quadtree, Then One Walk per Node
+
+::: {.columns}
+::: {.column width="56%"}
+**Each iteration**:
+
+1. **Build a quadtree**: split the square into 4, and keep splitting until every cell holds at most one node
+2. **Summarize bottom-up**: each cell stores how many nodes it holds and their center of mass
+3. **For each node, walk down from the root**:
+    - cell far enough (s / d < θ): one force from its center of mass, stop there
+    - otherwise: open its 4 children and ask again
+4. **Move the nodes**, then rebuild the tree
+
+**θ trades accuracy for speed**: θ = 0 is the exact O(n²) answer; larger θ is faster and rougher. Typical values are 0.5 to 1.
+:::
+
+::: {.column width="44%"}
+| Nodes | All pairs | n log₂ n |
+|------:|----------:|---------:|
+| 1,000 | 499,500 | ≈&nbsp;10,000 |
+| 10,000 | ≈&nbsp;50&nbsp;million | ≈&nbsp;133,000 |
+| 100,000 | ≈&nbsp;5&nbsp;billion | ≈&nbsp;1.7&nbsp;million |
+| 1,000,000 | ≈&nbsp;500&nbsp;billion | ≈&nbsp;20&nbsp;million |
+
+Repulsion drops from **O(n²)** to about **O(n log n)** per iteration.
+
+The right column is a growth rate, not a count: multiply by the number of cells each node uses, which θ controls (next slide).
+:::
+:::
+
+::: notes
+- SKIPPABLE. The data structure behind the idea on the previous slide.
+- A quadtree is the 2D version of a binary search tree: each cell splits into four equal squares. Dense regions get split many times, empty regions not at all, so the tree adapts to the layout. (In 3D it is an octree: 8 children.)
+- Depth is about log₄ n when nodes are reasonably spread out, which is where the log comes from: each node visits a bounded number of cells per level. Building the tree is also O(n log n).
+- Step 3 is the whole algorithm. Nearby cells fail the test and get opened, so close neighbors are still handled exactly, one by one. Only the distant ones get lumped, and the farther away, the bigger the lumps.
+- Step 4: the nodes moved, so the tree is stale. It is rebuilt from scratch every iteration, and it is still a big win.
+- "About" O(n log n): the bound assumes the nodes are not pathologically clustered. Fine in practice because repulsion itself spreads them out.
+- Table: 1,000,000 nodes is 25,000 times fewer operations by growth rate. The true saving is smaller because of the constant, but it is the difference between minutes and never.
+:::
+
+---
+
+## Live: What Barnes-Hut Computes for One Node
+
+```{=html}
+<div id="bh-demo" data-prevent-swipe>
+<div class="bh-wrap">
+  <div class="bh-controls">
+    <label>Threshold θ <output id="bh-theta-out"></output>
+      <input type="range" id="bh-theta" min="0" max="2" step="0.05" value="0.9"></label>
+    <label>Number of nodes <output id="bh-n-out"></output>
+      <input type="range" id="bh-n" min="100" max="2000" step="100" value="500"></label>
+    <button id="bh-new" type="button">New random points</button>
+    <label class="bh-check"><input type="checkbox" id="bh-grid" checked> Show the whole quadtree</label>
+    <div class="bh-legend">
+      <div><span class="bh-sw" style="background:#111"></span> selected node</div>
+      <div><span class="bh-sw" style="background:#e6550d"></span> computed one by one</div>
+      <div><span class="bh-sw bh-sq" style="background:rgba(87,6,140,0.25); border:2px solid #57068c"></span> cell used as one node</div>
+      <div><span class="bh-sw" style="background:#57068c"></span> its center of mass</div>
+    </div>
+    <div class="bh-hint">Move the mouse over the points to select a node.</div>
+  </div>
+  <div class="bh-svg"></div>
+  <div class="bh-read">
+    <div class="bh-card"><div class="bh-cap">Selected node</div>
+      <div class="bh-big"><b id="bh-one"></b> <span>force computations</span></div>
+      <div class="bh-sub">instead of <b id="bh-one-exact"></b><br>(<span id="bh-one-split"></span>)</div></div>
+    <div class="bh-card"><div class="bh-cap">All nodes, one iteration</div>
+      <div class="bh-big"><b id="bh-all"></b></div>
+      <div class="bh-sub">instead of <b id="bh-all-exact"></b><br><b id="bh-speed"></b> fewer</div></div>
+    <div class="bh-card"><div class="bh-cap">Price: error in the force</div>
+      <div class="bh-big"><b id="bh-err"></b></div>
+      <div class="bh-sub">median over all nodes</div></div>
+  </div>
+</div>
+</div>
+<style>
+.reveal #bh-demo .bh-wrap { display: grid; grid-template-columns: 400px 790px 1fr; gap: 28px; width: 100%; align-items: center; }
+.reveal #bh-demo .bh-controls { display: flex; flex-direction: column; gap: 18px; font-size: 26px; text-align: left; }
+.reveal #bh-demo .bh-controls label { display: block; font-weight: 600; }
+.reveal #bh-demo .bh-controls output { float: right; font-weight: 400; color: #555; }
+.reveal #bh-demo .bh-controls input[type=range] { display: block; width: 100%; height: 28px; margin-top: 4px; }
+.reveal #bh-demo .bh-controls .bh-check { font-weight: 400; }
+.reveal #bh-demo .bh-controls .bh-check input { width: 24px; height: 24px; vertical-align: middle; }
+.reveal #bh-demo .bh-controls button { font-size: 26px; padding: 10px 14px; border: 1px solid #57068c; border-radius: 6px; background: #57068c; color: #fff; cursor: pointer; }
+.reveal #bh-demo .bh-legend { font-size: 23px; line-height: 1.6; }
+.reveal #bh-demo .bh-sw { display: inline-block; width: 20px; height: 20px; border-radius: 50%; vertical-align: -3px; margin-right: 8px; box-sizing: border-box; }
+.reveal #bh-demo .bh-sw.bh-sq { border-radius: 0; }
+.reveal #bh-demo .bh-hint { font-size: 22px; color: #666; }
+.reveal #bh-demo svg { display: block; width: 100%; background: #fff; border: 1px solid #e3e3e3; border-radius: 6px; cursor: crosshair; }
+.reveal #bh-demo .bh-read { display: flex; flex-direction: column; gap: 18px; text-align: left; font-variant-numeric: tabular-nums; }
+.reveal #bh-demo .bh-card { padding: 14px 18px; background: #fff; border: 1px solid #ddd; border-radius: 6px; }
+.reveal #bh-demo .bh-cap { font-size: 22px; color: #666; text-transform: uppercase; letter-spacing: 0.04em; }
+.reveal #bh-demo .bh-big { font-size: 30px; }
+.reveal #bh-demo .bh-big b { font-size: 60px; color: #57068c; line-height: 1.15; }
+.reveal #bh-demo .bh-sub { font-size: 25px; color: #444; line-height: 1.35; }
+</style>
+<script>
+{
+  // Barnes-Hut walk for one node, on a d3.quadtree. Forces fall off as 1/distance, as in d3-force.
+  const S = 1024;                       // d3.quadtree grows its root square to a power of 2
+  const PURPLE = "#57068c", ORANGE = "#e6550d";
+  const root = d3.select("#bh-demo");
+  const el = id => root.select("#" + id);
+  const fmt = d3.format(",");
+  const svg = root.select(".bh-svg").append("svg").attr("viewBox", [0, 0, S, S]);
+  const gGrid = svg.append("g").attr("fill", "none").attr("stroke", "#d0d0d0").attr("stroke-width", 1);
+  const gCells = svg.append("g").attr("fill", PURPLE).attr("fill-opacity", 0.09).attr("stroke", PURPLE).attr("stroke-width", 2);
+  const gLines = svg.append("g").attr("stroke-width", 1.3).attr("stroke-opacity", 0.55);
+  const gPts = svg.append("g");
+  const gCom = svg.append("g").attr("fill", PURPLE).attr("stroke", "#fff").attr("stroke-width", 1.5);
+  const gSel = svg.append("circle").attr("r", 11).attr("fill", "#111").attr("stroke", "#fff").attr("stroke-width", 3);
+
+  let seed = 7, pts = [], tree = null, sel = null, exact = [];
+
+  function makePoints(n) {
+    const rnd = d3.randomLcg(seed), normal = d3.randomNormal.source(rnd);
+    const centers = [[250, 280, 70], [700, 220, 95], [520, 560, 55], [820, 760, 80], [220, 800, 100], [860, 480, 45]];
+    const out = [];
+    while (out.length < n) {
+      let x, y;
+      if (rnd() < 0.25) { x = rnd() * S; y = rnd() * S; }             // background scatter
+      else { const c = centers[Math.floor(rnd() * centers.length)]; x = normal(c[0], c[2])(); y = normal(c[1], c[2])(); }
+      if (x > 12 && x < S - 12 && y > 12 && y < S - 12) out.push({x, y});
+    }
+    return out;
+  }
+  function build() {
+    pts = makePoints(+el("bh-n").property("value"));
+    tree = d3.quadtree().extent([[0, 0], [S - 1, S - 1]]).x(d => d.x).y(d => d.y).addAll(pts);
+    tree.visitAfter(q => {              // bottom-up: node count and center of mass of every cell
+      if (!q.length) { q.mass = 1; q.cx = q.data.x; q.cy = q.data.y; return; }
+      let m = 0, x = 0, y = 0;
+      for (let i = 0; i < 4; i++) { const c = q[i]; if (c) { m += c.mass; x += c.mass * c.cx; y += c.mass * c.cy; } }
+      q.mass = m; q.cx = x / m; q.cy = y / m;
+    });
+    exact = pts.map(p => {              // exact repulsion on every node, for the error readout
+      let fx = 0, fy = 0;
+      for (const o of pts) if (o !== p) { const dx = p.x - o.x, dy = p.y - o.y, d2 = dx * dx + dy * dy; fx += dx / d2; fy += dy / d2; }
+      return [fx, fy];
+    });
+    const grid = [];
+    tree.visit((q, x0, y0, x1, y1) => { grid.push([x0, y0, x1 - x0]); });
+    gGrid.selectAll("rect").data(grid).join("rect").attr("x", d => d[0]).attr("y", d => d[1]).attr("width", d => d[2]).attr("height", d => d[2]);
+    gPts.selectAll("circle").data(pts).join("circle").attr("r", 5).attr("cx", d => d.x).attr("cy", d => d.y);
+    sel = tree.find(300, 420);
+    el("bh-n-out").text(fmt(pts.length));
+  }
+  // The walk: cells that pass s/d < theta are used whole; everything else is opened down to single nodes
+  function walk(p, theta, onCell, onPoint) {
+    tree.visit((q, x0, y0, x1, y1) => {
+      if (!q.length) { if (q.data !== p) onPoint(q.data); return; }
+      if (p.x >= x0 && p.x < x1 && p.y >= y0 && p.y < y1) return;      // never lump the cell we are in
+      const d = Math.hypot(q.cx - p.x, q.cy - p.y);
+      if ((x1 - x0) / d < theta) { onCell(q, x0, y0, x1 - x0); return true; }
+    });
+  }
+  function render(all) {
+    const theta = +el("bh-theta").property("value");
+    const cells = [], direct = new Set();
+    walk(sel, theta, (q, x, y, s) => cells.push({q, x, y, s}), o => direct.add(o));
+
+    gCells.selectAll("rect").data(cells).join("rect").attr("x", d => d.x).attr("y", d => d.y).attr("width", d => d.s).attr("height", d => d.s);
+    const lines = cells.map(c => [c.q.cx, c.q.cy, PURPLE]).concat([...direct].map(o => [o.x, o.y, ORANGE]));
+    gLines.selectAll("line").data(lines).join("line").attr("x1", sel.x).attr("y1", sel.y)
+      .attr("x2", d => d[0]).attr("y2", d => d[1]).attr("stroke", d => d[2]);
+    gCom.selectAll("circle").data(cells).join("circle").attr("cx", d => d.q.cx).attr("cy", d => d.q.cy)
+      .attr("r", d => 4 + 1.1 * Math.sqrt(d.q.mass));
+    gPts.selectAll("circle").attr("fill", d => direct.has(d) ? ORANGE : "#b5b5b5").attr("r", d => direct.has(d) ? 6.5 : 5);
+    gSel.attr("cx", sel.x).attr("cy", sel.y);
+
+    const n = pts.length, used = cells.length + direct.size;
+    el("bh-one").text(fmt(used)); el("bh-one-exact").text(fmt(n - 1));
+    el("bh-one-split").text(cells.length + " cells + " + direct.size + " single nodes");
+    if (!all) return;
+    // Same walk for every node: total work and force error at this theta
+    let total = 0; const errs = [];
+    pts.forEach((p, i) => {
+      let fx = 0, fy = 0, k = 0;
+      const add = (x, y, m) => { const dx = p.x - x, dy = p.y - y, d2 = dx * dx + dy * dy; fx += m * dx / d2; fy += m * dy / d2; k++; };
+      walk(p, theta, q => add(q.cx, q.cy, q.mass), o => add(o.x, o.y, 1));
+      total += k;
+      errs.push(Math.hypot(fx - exact[i][0], fy - exact[i][1]) / Math.hypot(exact[i][0], exact[i][1]));
+    });
+    const err = d3.median(errs) * 100;
+    el("bh-all").text(fmt(total)); el("bh-all-exact").text(fmt(n * (n - 1)));
+    el("bh-speed").text((n * (n - 1) / total).toFixed(1) + "×");
+    el("bh-err").text(err < 1e-6 ? "0%" : err < 0.1 ? "< 0.1%" : err.toFixed(1) + "%");
+    el("bh-theta-out").text(theta.toFixed(2));
+  }
+
+  el("bh-theta").on("input", () => render(true));
+  el("bh-n").on("input", () => { build(); render(true); });
+  el("bh-new").on("click", () => { seed++; build(); render(true); });
+  el("bh-grid").on("change", function() { gGrid.attr("display", this.checked ? null : "none"); });
+  svg.on("mousemove", e => {
+    const [mx, my] = d3.pointer(e);
+    const p = tree.find(mx, my);
+    if (p !== sel) { sel = p; render(false); }
+  });
+
+  build(); render(true);
+}
+</script>
+```
+
+:::footer
+Random points, not a graph layout: repulsion ignores the edges. Quadtree: [d3-quadtree](https://d3js.org/d3-quadtree).
+:::
+
+::: notes
+- SKIPPABLE live demo, added Dec 2026. Runs offline. Only repulsion is shown, so there are no edges: the points stand for node positions at some moment during a layout.
+- Black = the node whose repulsion we are computing. Orange = nodes handled one at a time. Purple squares = quadtree cells that passed the s/d < θ test; each one is replaced by the purple dot at its center of mass (bigger dot = more nodes inside). One line = one force computation.
+- First thing to point at: the purple squares are small near the black node and get bigger with distance. That is the test at work: a big cell is only acceptable when it is far away.
+- Move the mouse across the picture. The pattern follows the node. Put it inside a dense cluster: more orange, because the neighbors are too close to lump.
+- **θ to 0**: everything turns orange, the count becomes n − 1, error 0. That is the exact algorithm.
+- **θ up toward 2**: a handful of huge cells, very few computations, and the error readout climbs. Bring it back to 0.5 to 1 and read the three numbers: this is the trade-off in one picture.
+- **Number of nodes from 500 to 2000**: the exact count for the selected node goes up 4 times, the Barnes-Hut count barely moves. That is the log n.
+- The error is the median, over all nodes, of how far the approximate force vector is from the exact one, relative to its length.
+- Untick "Show the whole quadtree" if the picture is too busy; tick it to show how the tree is deep in the clusters and shallow in the empty areas.
+- Sliders: use the mouse. Arrow keys while a slider has focus also change the slide.
+:::
+
+---
+
+## Barnes-Hut in Practice
+
+**You have already used it**
+
+- **D3**: `d3.forceManyBody()` builds a quadtree every tick; `.theta()` defaults to 0.9. The *Les Misérables* demo was running Barnes-Hut the whole time.
+- **Gephi** (ForceAtlas2) and **Graphviz** (`sfdp`) use it for large graphs
+- **t-SNE**: scikit-learn's default is `TSNE(method="barnes_hut", angle=0.5)`. Same trick, because t-SNE also has an all-pairs repulsive term.
+
+**What it does not fix**
+
+- Each iteration is cheaper, but you still need many iterations. Multilevel methods attack that: lay out a coarsened graph first, then refine.
+- A faster hairball is still a hairball: 100,000 nodes drawn as a node-link diagram rarely reads well, however fast the layout.
+
+::: notes
+- SKIPPABLE. Closes the Barnes-Hut block: where they will meet it.
+- D3 does not ask: forceManyBody always uses the quadtree. That is why the browser demo stays smooth. θ = 0.9 is on the aggressive side, fine for a picture.
+- ForceAtlas2 (Jacomy et al., 2014) has Barnes-Hut as an option in Gephi. sfdp (Hu, 2005) combines Barnes-Hut with a multilevel scheme and is what Graphviz recommends for large graphs.
+- t-SNE connection to last week: van der Maaten (2014) used exactly this to take t-SNE from O(n²) to O(n log n). `angle` in scikit-learn is θ. In 3D the quadtree becomes an octree.
+- Why the approximation is acceptable here: a force-directed layout is not a "correct" answer to begin with (remember the randomize button: every run differs). A 1% error in a force changes nothing a reader would notice.
+- Last bullet sets up the rest of the lecture: matrices, bundling, and aggregation exist because speed is not the real limit, readability is.
+:::
+
+---
+
 ## Visual Encoding on Nodes & Edges
 
 ::: {.columns}
