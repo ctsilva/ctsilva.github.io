@@ -605,6 +605,76 @@ Data with no obvious/natural visual representation
 :::
 ::::
 
+## Abstract Data? Try it live {#chest-volren}
+
+```{=html}
+<style>
+.reveal #chest-vr { display: flex; gap: 28px; align-items: flex-start; justify-content: center; margin-top: 10px; }
+.reveal #chest-vr canvas { width: 800px; height: 800px; background: #000; border-radius: 8px; cursor: grab; touch-action: none; }
+.reveal #chest-vr canvas:active { cursor: grabbing; }
+.reveal #chest-vr .vr-panel { width: 440px; font-size: 26px; text-align: left; display: flex; flex-direction: column; gap: 18px; }
+.reveal #chest-vr .vr-presets { display: flex; flex-wrap: wrap; gap: 10px; }
+.reveal #chest-vr button { font-size: 24px; padding: 8px 14px; border: 1px solid #57068c; border-radius: 6px; background: #fff; color: #57068c; cursor: pointer; }
+.reveal #chest-vr button.on, .reveal #chest-vr .vr-reset { background: #57068c; color: #fff; }
+.reveal #chest-vr label { display: block; }
+.reveal #chest-vr input[type=range] { width: 100%; }
+.reveal #chest-vr .vr-val { float: right; font-variant-numeric: tabular-nums; color: #57068c; }
+.reveal #chest-vr .vr-status, .reveal #chest-vr .vr-note { font-size: 20px; color: #666; }
+.reveal #chest-vr img { width: 200px; border-radius: 6px; }
+.reveal #chest-vr .vr-organs-panel { width: 300px; font-size: 23px; text-align: left; }
+.reveal #chest-vr .vr-organs label { display: flex; align-items: center; gap: 8px; margin: 3px 0; cursor: pointer; }
+.reveal #chest-vr .vr-organs input { width: 20px; height: 20px; margin: 0; }
+.reveal #chest-vr .vr-sw { width: 18px; height: 18px; border-radius: 4px; border: 1px solid #0003; flex: none; }
+.reveal #chest-vr .vr-volrow { border-bottom: 1px solid #ddd; padding-bottom: 8px; margin-bottom: 8px !important; font-weight: 600; }
+.reveal #chest-vr .vr-organs-panel button { font-size: 20px; padding: 4px 10px; margin: 8px 6px 0 0; }
+</style>
+<div id="chest-vr">
+  <div class="vr-organs-panel">
+    <div><b>Show</b> (what you see)</div>
+    <div class="vr-organs"></div>
+    <button class="vr-all">All organs</button><button class="vr-none">None</button>
+    <div class="vr-note" style="margin-top:12px">Organ surfaces: automatic segmentation + marching cubes (approximate).</div>
+  </div>
+  <canvas width="1200" height="1200"></canvas>
+  <div class="vr-panel">
+    <div><b>Transfer function</b> (how it looks)</div>
+    <div class="vr-presets"></div>
+    <label>Shift values <span class="vr-val vr-shift-v"></span>
+      <input class="vr-shift" type="range" min="-300" max="300" step="10" value="0"></label>
+    <label>Opacity <span class="vr-val vr-op-v"></span>
+      <input class="vr-op" type="range" min="0.2" max="3" step="0.1" value="1"></label>
+    <label>Cut away front (what you see) <span class="vr-val vr-clip-v"></span>
+      <input class="vr-clip" type="range" min="0.2" max="1" step="0.01" value="1"></label>
+    <div><button class="vr-reset">Reset view</button></div>
+    <div class="vr-status"></div>
+    <div class="vr-note"><img src="figs/chest.jpg" alt="Static volume rendering of the chest CT from the previous slide"><br>
+      The previous slide's image, rendered from this same scan. The data: 128×128×152 voxels, one CT number each.</div>
+  </div>
+</div>
+<script src="libs/volren.js"></script>
+<script src="data/chest-ct.js"></script>
+<script src="data/chest-organs.js"></script>
+<script>VolRen.mount(document.getElementById("chest-vr"), CHEST_CT, CHEST_ORGANS);</script>
+```
+
+::: footer
+CT chest: January 2008 *Computing in Science & Engineering* article on direct volume rendering (VisTrails `high_res_chest.vtk`), downsampled 4×4×2. Organs: Wasserthal et al. (2023). [*TotalSegmentator*](https://doi.org/10.1148/ryai.230024). Radiology: AI.
+:::
+
+::: notes
+What this slide shows: the same CT scan as the previous slide's picture, rendered live in the browser. The point for Week 1: the data is just a 3D grid of numbers (128 x 128 x 152 CT values); every image on the screen is a choice about how to map those numbers to colour and opacity (the transfer-function buttons and sliders) and about what to show (the cut-away and the organ switches). That is the next slide's definition of "interactive".
+
+Data. The original scan is high_res_chest.vtk (512 x 512 x 305, 16-bit CT numbers) from the 2008 CiSE volume-rendering article; the previous slide's image was rendered from it. Here it is averaged over 4 x 4 x 2 blocks to 128 x 128 x 152 (about 3.1 x 3.1 x 2.5 mm voxels), stored one byte per voxel (10 CT units per step) and shipped compressed inside data/chest-ct.js (1.5 MB) so it loads from file:// with no server.
+
+Volume rendering (ray casting). For every pixel, a ray goes from the eye through the volume. About 450 samples are taken along it; each sample's CT value is looked up in the transfer function (a table of colour and opacity), shaded with the local gradient as a surface normal and a light at the eye, and composited front to back until the ray is nearly opaque. "Bone" makes only dense values opaque; "Bone + tissue" adds a faint red for soft tissue; "Soft tissue" makes it denser. MIP instead keeps the brightest value on each ray, like an X-ray of the densest material: the bright vessel at the top is contrast dye in a vein. "Shift values" slides the whole transfer function along the CT axis; "Cut away front" discards everything in front of a plane.
+
+Organs (segmentation then isosurfaces). The organs are not in the data; they were computed from it in two steps. (1) Segmentation: TotalSegmentator, an open-source deep-learning model trained on whole-body CT, labelled every voxel (fast 3 mm model, about 30 s on a laptop CPU). It found 90-odd structures; they are grouped here into 12 switches. The file has no orientation metadata; the orientation used (index axes = patient left, anterior, inferior) is confirmed by the result: liver on the right, spleen on the left, vertebrae T1 to L2 in order from head to foot. (2) Isosurfacing: each group's 0/1 mask is lightly blurred and marching cubes extracts the 0.5 level set as triangles, which are then decimated and smoothed (about 125,000 triangles in all, 1.1 MB). This is an automatic segmentation of a downsampled scan, so the surfaces are approximate (kidneys and spleen are cut off by the bottom of the scan).
+
+Combining the two. The organ meshes are drawn first with a depth buffer; the ray caster then stops each ray at the nearest surface and composites the volume in front of it, so ribs in front of the heart still cover it. Turn on Lungs to see them hide the heart, turn off Volume rendering to see the organs alone, or use Bone + Lungs off to see the organs inside the rib cage.
+
+Rebuild: data/make_chest_data.py (volume) and data/make_chest_organs.py (segmentation + meshes; needs a venv with TotalSegmentator, pyvista and scikit-image). Renderer: libs/volren.js, plain WebGL2, no libraries.
+:::
+
 ## Interactive
 
 Users can change what is visualized and how it is visualized.

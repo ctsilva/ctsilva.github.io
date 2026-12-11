@@ -6,15 +6,15 @@
 <script src="week1-syllabus_files/libs/quarto-html/tippy.umd.min.js"></script>
 <link href="week1-syllabus_files/libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="week1-syllabus_files/libs/quarto-html/light-border.css" rel="stylesheet">
-<link href="week1-syllabus_files/libs/quarto-html/quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
-  <meta name="generator" content="quarto-1.10.18">
+<link href="week1-syllabus_files/libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
+  <meta name="generator" content="quarto-1.11.9">
 
   <meta name="author" content="Claudio Silva">
   <meta name="dcterms.date" content="2026-09-04">
   <title>CS-GY 6313: Information Visualization</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, minimal-ui">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="stylesheet" href="week1-syllabus_files/libs/revealjs/dist/reset.css">
   <link rel="stylesheet" href="week1-syllabus_files/libs/revealjs/dist/reveal.css">
   <style>
@@ -36,7 +36,7 @@
       vertical-align: middle;
     }
   </style>
-  <link rel="stylesheet" href="week1-syllabus_files/libs/revealjs/dist/theme/quarto-d9b6759f156b7039a64d7adce076cb61.css">
+  <link rel="stylesheet" href="week1-syllabus_files/libs/revealjs/dist/theme/quarto-18001e9be81c373b69ba8d821205bbd6.css">
   <link href="week1-syllabus_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="week1-syllabus_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="week1-syllabus_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -1004,6 +1004,77 @@ Claudio Silva
 <p><img data-src="figs/chest.jpg"></p>
 </div></div>
 </section>
+<section id="chest-volren" class="slide level2">
+<h2>Abstract Data? Try it live</h2>
+<style>
+.reveal #chest-vr { display: flex; gap: 28px; align-items: flex-start; justify-content: center; margin-top: 10px; }
+.reveal #chest-vr canvas { width: 800px; height: 800px; background: #000; border-radius: 8px; cursor: grab; touch-action: none; }
+.reveal #chest-vr canvas:active { cursor: grabbing; }
+.reveal #chest-vr .vr-panel { width: 440px; font-size: 26px; text-align: left; display: flex; flex-direction: column; gap: 18px; }
+.reveal #chest-vr .vr-presets { display: flex; flex-wrap: wrap; gap: 10px; }
+.reveal #chest-vr button { font-size: 24px; padding: 8px 14px; border: 1px solid #57068c; border-radius: 6px; background: #fff; color: #57068c; cursor: pointer; }
+.reveal #chest-vr button.on, .reveal #chest-vr .vr-reset { background: #57068c; color: #fff; }
+.reveal #chest-vr label { display: block; }
+.reveal #chest-vr input[type=range] { width: 100%; }
+.reveal #chest-vr .vr-val { float: right; font-variant-numeric: tabular-nums; color: #57068c; }
+.reveal #chest-vr .vr-status, .reveal #chest-vr .vr-note { font-size: 20px; color: #666; }
+.reveal #chest-vr img { width: 200px; border-radius: 6px; }
+.reveal #chest-vr .vr-organs-panel { width: 300px; font-size: 23px; text-align: left; }
+.reveal #chest-vr .vr-organs label { display: flex; align-items: center; gap: 8px; margin: 3px 0; cursor: pointer; }
+.reveal #chest-vr .vr-organs input { width: 20px; height: 20px; margin: 0; }
+.reveal #chest-vr .vr-sw { width: 18px; height: 18px; border-radius: 4px; border: 1px solid #0003; flex: none; }
+.reveal #chest-vr .vr-volrow { border-bottom: 1px solid #ddd; padding-bottom: 8px; margin-bottom: 8px !important; font-weight: 600; }
+.reveal #chest-vr .vr-organs-panel button { font-size: 20px; padding: 4px 10px; margin: 8px 6px 0 0; }
+</style>
+<div id="chest-vr">
+  <div class="vr-organs-panel">
+    <div><b>Show</b> (what you see)</div>
+    <div class="vr-organs"></div>
+    <button class="vr-all">All organs</button><button class="vr-none">None</button>
+    <div class="vr-note" style="margin-top:12px">Organ surfaces: automatic segmentation + marching cubes (approximate).</div>
+  </div>
+  <canvas width="1200" height="1200"></canvas>
+  <div class="vr-panel">
+    <div><b>Transfer function</b> (how it looks)</div>
+    <div class="vr-presets"></div>
+    <label>Shift values <span class="vr-val vr-shift-v"></span>
+      <input class="vr-shift" type="range" min="-300" max="300" step="10" value="0"></label>
+    <label>Opacity <span class="vr-val vr-op-v"></span>
+      <input class="vr-op" type="range" min="0.2" max="3" step="0.1" value="1"></label>
+    <label>Cut away front (what you see) <span class="vr-val vr-clip-v"></span>
+      <input class="vr-clip" type="range" min="0.2" max="1" step="0.01" value="1"></label>
+    <div><button class="vr-reset">Reset view</button></div>
+    <div class="vr-status"></div>
+    <div class="vr-note"><img src="figs/chest.jpg" alt="Static volume rendering of the chest CT from the previous slide"><br>
+      The previous slide's image, rendered from this same scan. The data: 128×128×152 voxels, one CT number each.</div>
+  </div>
+</div>
+<script src="libs/volren.js"></script>
+<script src="data/chest-ct.js"></script>
+<script src="data/chest-organs.js"></script>
+<script>VolRen.mount(document.getElementById("chest-vr"), CHEST_CT, CHEST_ORGANS);</script>
+<div class="footer">
+<p>CT chest: January 2008 <em>Computing in Science &amp; Engineering</em> article on direct volume rendering (VisTrails <code>high_res_chest.vtk</code>), downsampled 4×4×2. Organs: Wasserthal et al.&nbsp;(2023). <a href="https://doi.org/10.1148/ryai.230024"><em>TotalSegmentator</em></a>. Radiology: AI.</p>
+</div>
+<aside class="notes">
+<p>What this slide shows: the same CT scan as the previous slide’s picture, rendered live in the browser. The point for Week 1: the data is just a 3D grid of numbers (128 x 128 x 152 CT values); every image on the screen is a choice about how to map those numbers to colour and opacity (the transfer-function buttons and sliders) and about what to show (the cut-away and the organ switches). That is the next slide’s definition of “interactive”.</p>
+<p>Data. The original scan is high_res_chest.vtk (512 x 512 x 305, 16-bit CT numbers) from the 2008 CiSE volume-rendering article; the previous slide’s image was rendered from it. Here it is averaged over 4 x 4 x 2 blocks to 128 x 128 x 152 (about 3.1 x 3.1 x 2.5 mm voxels), stored one byte per voxel (10 CT units per step) and shipped compressed inside data/chest-ct.js (1.5 MB) so it loads from file:// with no server.</p>
+<p>Volume rendering (ray casting). For every pixel, a ray goes from the eye through the volume. About 450 samples are taken along it; each sample’s CT value is looked up in the transfer function (a table of colour and opacity), shaded with the local gradient as a surface normal and a light at the eye, and composited front to back until the ray is nearly opaque. “Bone” makes only dense values opaque; “Bone + tissue” adds a faint red for soft tissue; “Soft tissue” makes it denser. MIP instead keeps the brightest value on each ray, like an X-ray of the densest material: the bright vessel at the top is contrast dye in a vein. “Shift values” slides the whole transfer function along the CT axis; “Cut away front” discards everything in front of a plane.</p>
+<p>Organs (segmentation then isosurfaces). The organs are not in the data; they were computed from it in two steps. (1) Segmentation: TotalSegmentator, an open-source deep-learning model trained on whole-body CT, labelled every voxel (fast 3 mm model, about 30 s on a laptop CPU). It found 90-odd structures; they are grouped here into 12 switches. The file has no orientation metadata; the orientation used (index axes = patient left, anterior, inferior) is confirmed by the result: liver on the right, spleen on the left, vertebrae T1 to L2 in order from head to foot. (2) Isosurfacing: each group’s 0/1 mask is lightly blurred and marching cubes extracts the 0.5 level set as triangles, which are then decimated and smoothed (about 125,000 triangles in all, 1.1 MB). This is an automatic segmentation of a downsampled scan, so the surfaces are approximate (kidneys and spleen are cut off by the bottom of the scan).</p>
+<p>Combining the two. The organ meshes are drawn first with a depth buffer; the ray caster then stops each ray at the nearest surface and composites the volume in front of it, so ribs in front of the heart still cover it. Turn on Lungs to see them hide the heart, turn off Volume rendering to see the organs alone, or use Bone + Lungs off to see the organs inside the rib cage.</p>
+<p>Rebuild: data/make_chest_data.py (volume) and data/make_chest_organs.py (segmentation + meshes; needs a venv with TotalSegmentator, pyvista and scikit-image). Renderer: libs/volren.js, plain WebGL2, no libraries.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
 <section class="slide level2">
 <h2>Interactive</h2>
 <p>Users can change what is visualized and how it is visualized.</p>
@@ -1246,7 +1317,7 @@ Claudio Silva
 'autoAnimateDuration': 1,
 'autoAnimateUnmatched': true,
 'jumpToSlide': true,
-'menu': {"side":"left","useTextContentForMissingTitles":true,"markers":false,"loadIcons":false,"custom":[{"title":"Tools","icon":"<i class=\"fas fa-gear\"></i>","content":"<ul class=\"slide-menu-items\">\n<li class=\"slide-tool-item active\" data-item=\"0\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.fullscreen(event)\"><kbd>f</kbd> Fullscreen</a></li>\n<li class=\"slide-tool-item\" data-item=\"1\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.speakerMode(event)\"><kbd>s</kbd> Speaker View</a></li>\n<li class=\"slide-tool-item\" data-item=\"2\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.overview(event)\"><kbd>o</kbd> Slide Overview</a></li>\n<li class=\"slide-tool-item\" data-item=\"3\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.togglePdfExport(event)\"><kbd>e</kbd> PDF Export Mode</a></li>\n<li class=\"slide-tool-item\" data-item=\"4\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.toggleScrollView(event)\"><kbd>r</kbd> Scroll View Mode</a></li>\n<li class=\"slide-tool-item\" data-item=\"5\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.keyboardHelp(event)\"><kbd>?</kbd> Keyboard Help</a></li>\n</ul>"}],"openButton":true},
+'menu': {"side":"left","useTextContentForMissingTitles":true,"markers":false,"loadIcons":false,"custom":[{"title":"Tools","icon":"\u003ci class=\"fas fa-gear\">\u003c/i>","content":"\u003cul class=\"slide-menu-items\">\n\u003cli class=\"slide-tool-item active\" data-item=\"0\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.fullscreen(event)\">\u003ckbd>f\u003c/kbd> Fullscreen\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"1\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.speakerMode(event)\">\u003ckbd>s\u003c/kbd> Speaker View\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"2\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.overview(event)\">\u003ckbd>o\u003c/kbd> Slide Overview\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"3\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.togglePdfExport(event)\">\u003ckbd>e\u003c/kbd> PDF Export Mode\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"4\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.toggleScrollView(event)\">\u003ckbd>r\u003c/kbd> Scroll View Mode\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"5\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.keyboardHelp(event)\">\u003ckbd>?\u003c/kbd> Keyboard Help\u003c/a>\u003c/li>\n\u003c/ul>"}],"openButton":true,"openButtonLabel":"Slide menu"},
 'smaller': false,
  
         // Display controls in the bottom right corner
@@ -1501,7 +1572,8 @@ Claudio Silva
               return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
           }
           // Inspect non-navigation links and adorn them if external
-         var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+          window.quartoDecorateExternalLinks = function (root) {
+         var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
           for (var i=0; i<links.length; i++) {
             const link = links[i];
             if (!isInternal(link.href)) {
@@ -1510,8 +1582,69 @@ Claudio Silva
               if (link.dataset.originalHref !== undefined) {
                 link.href = link.dataset.originalHref;
               }
+              if (!link.classList.contains('no-external-icon')) {
+              }
             }
           }
+          };
+          window.quartoDecorateExternalLinks(window.document);
+        // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+        // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+        const hideOnEscAndFocusOut = {
+          name: 'hideOnEscAndFocusOut',
+          defaultValue: true,
+          fn(instance) {
+            const dismiss = () => {
+              // A show scheduled by the trigger delay would otherwise reopen it
+              instance.clearDelayTimeouts();
+              instance.hide();
+            };
+            const onKeyDown = (event) => {
+              if (event.key !== 'Escape') {
+                return;
+              }
+              // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+              // except an open reveal.js slide menu, which Esc should close too.
+              // The menu handles keys only when its keyboard option is on.
+              const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+                window.Reveal.getConfig().menu?.keyboard !== false;
+              if (!menuHandlesEsc) {
+                event.stopPropagation();
+              }
+              if (instance.popper.contains(window.document.activeElement)) {
+                // Disabled while refocusing so the focus trigger does not reopen it
+                instance.disable();
+                instance.reference.focus();
+                instance.enable();
+              }
+              dismiss();
+            };
+            const onFocusOut = (event) => {
+              const target = event.relatedTarget;
+              if (target && !instance.reference.contains(target) &&
+                  !instance.popper.contains(target)) {
+                dismiss();
+              }
+            };
+            // On the trigger too: a click trigger (code-annotations: select) has no
+            // blur handling. Attached for the instance's lifetime so leaving the
+            // trigger also cancels a show still pending on the trigger delay.
+            instance.reference.addEventListener('focusout', onFocusOut);
+            return {
+              onShow() {
+                window.document.addEventListener('keydown', onKeyDown, true);
+                instance.popper.addEventListener('focusout', onFocusOut);
+              },
+              onHide() {
+                window.document.removeEventListener('keydown', onKeyDown, true);
+                instance.popper.removeEventListener('focusout', onFocusOut);
+              },
+              onDestroy() {
+                instance.reference.removeEventListener('focusout', onFocusOut);
+              },
+            };
+          },
+        };
         function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
           const config = {
             allowHTML: true,
@@ -1525,6 +1658,7 @@ Claudio Silva
             interactiveBorder: 10,
             theme: 'light-border',
             placement: 'bottom-start',
+            plugins: [hideOnEscAndFocusOut],
           };
           if (contentFn) {
             config.content = contentFn;
